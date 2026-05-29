@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เกม OX สัตว์เลี้ยง & อวกาศแสนสนุก</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Mitr & Prompt for Thai, Fredoka for cute English) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Mitr:wght@300;400;500&family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Fredoka', 'Mitr', 'Prompt', sans-serif;
+      background: linear-gradient(135deg, #fef08a 0%, #fbcfe8 50%, #bfdbfe 100%);
+      min-height: 100vh;
+    }
+    .game-cell {
+      aspect-ratio: 1 / 1;
+      transition: all 0.2s ease-in-out;
+    }
+    .game-cell:hover:not(:disabled) {
+      transform: scale(1.03);
+    }
+    .bounce-active {
+      animation: bounce 0.5s infinite alternate;
+    }
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-8px); }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between p-4 md:p-6 text-slate-800">
+
+  <!-- ส่วนหัวข้อหลัก -->
+  <header class="w-full max-w-md text-center my-2">
+    <h1 class="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 drop-shadow-sm">
+      🐱 Tic-Tac-Toe 🐶
+    </h1>
+    <p class="text-sm text-slate-600 font-medium mt-1">ศึกท้าดวลสุดน่ารัก: หมา แมว ดาว และพระจันทร์!</p>
+  </header>
+
+  <!-- หน้าจอหลัก (Main Area) -->
+  <main class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border-4 border-white p-5 md:p-6 flex-grow flex flex-col justify-between">
+    
+    <!-- ส่วนเลือกโหมดการเล่น (เมื่อเริ่มเกมหรือยังไม่ได้เล่น) -->
+    <div id="mode-selection" class="space-y-5 py-4">
+      <div class="text-center">
+        <span class="bg-indigo-100 text-indigo-700 font-bold px-4 py-1.5 rounded-full text-xs uppercase tracking-wider">
+          เลือกโหมดการเล่น
+        </span>
+      </div>
+
+      <!-- ปุ่มเลือกโหมดหลัก -->
+      <div class="grid grid-cols-1 gap-3">
+        <button onclick="selectGameMode('ai')" class="flex items-center justify-between p-4 bg-gradient-to-r from-emerald-400 to-teal-500 text-white rounded-2xl shadow-md hover:opacity-95 transform hover:-translate-y-0.5 transition-all">
+          <div class="flex items-center space-x-3">
+            <span class="text-3xl">🤖</span>
+            <div class="text-left">
+              <p class="font-bold text-lg leading-tight">เล่นกับ AI (ออฟไลน์)</p>
+              <p class="text-xs text-emerald-100">ฝึกฝีมือกับบอทสุดฉลาด ปรับความยากได้</p>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+
+        <button onclick="selectGameMode('online')" class="flex items-center justify-between p-4 bg-gradient-to-r from-indigo-400 to-purple-500 text-white rounded-2xl shadow-md hover:opacity-95 transform hover:-translate-y-0.5 transition-all">
+          <div class="flex items-center space-x-3">
+            <span class="text-3xl">🌐</span>
+            <div class="text-left">
+              <p class="font-bold text-lg leading-tight">เล่นออนไลน์ (Real-time)</p>
+              <p class="text-xs text-indigo-100">สร้างห้องหรือเข้าร่วมเล่นกับเพื่อนผ่านรหัส</p>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- หน้าจอแสดงวิธีกำหนดค่า Firebase (จะขึ้นเมื่อรันบน GitHub โดยไม่มีคีย์) -->
+    <div id="firebase-guide" class="hidden space-y-4 py-2">
+      <button onclick="backToMainMenu()" class="text-slate-500 hover:text-slate-800 flex items-center gap-1 text-sm font-semibold mb-1">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> ย้อนกลับ
+      </button>
+
+      <div class="text-center">
+        <span class="text-4xl">🛠️</span>
+        <h3 class="font-bold text-lg text-slate-800 mt-2">ยังไม่ได้เปิดใช้งานฐานข้อมูล</h3>
+        <p class="text-xs text-slate-500 mt-1">ระบบต้องการบัญชี Firebase สำหรับแชร์กระดานเล่นออนไลน์</p>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 p-3 rounded-2xl text-xs space-y-2 text-slate-600">
+        <p class="font-bold text-slate-700">📌 วิธีตั้งค่าให้นำไปใช้บน GitHub ได้สำเร็จ:</p>
+        <ol class="list-decimal pl-4 space-y-1">
+          <li>สมัครและเข้าใช้งาน <a href="https://console.firebase.google.com/" target="_blank" class="text-indigo-600 underline font-bold">Firebase Console</a> (ฟรี)</li>
+          <li>สร้างโปรเจกต์ใหม่และเปิดบริการ <b>Firestore Database</b> และ <b>Anonymous Authentication</b></li>
+          <li>คัดลอกค่า <b>firebaseConfig</b> จากเว็บ Firebase</li>
+          <li>เปิดแก้ไขไฟล์ <code class="bg-slate-200 px-1 py-0.5 rounded font-mono">index.html</code> แล้วค้นหาและแทนที่ข้อมูลในตัวแปร <code class="bg-slate-200 px-1 py-0.5 rounded font-mono">myCustomFirebaseConfig</code></li>
+        </ol>
+      </div>
+
+      <div class="space-y-2">
+        <button onclick="startDemoMode()" class="w-full py-3 bg-gradient-to-r from-amber-400 to-orange-400 text-white font-bold rounded-2xl shadow-md text-sm hover:opacity-95 transition-all">
+          ทดลองหน้าจอห้องจำลอง (Demo Lobby)
+        </button>
+        <button onclick="selectGameMode('ai')" class="w-full py-2.5 bg-slate-100 text-slate-700 font-bold rounded-2xl text-xs hover:bg-slate-200 transition-all">
+          กลับไปเล่นกับบอท AI ออฟไลน์แทน
+        </button>
+      </div>
+    </div>
+
+    <!-- หน้าจอตั้งค่าการเล่นกับ AI -->
+    <div id="ai-setup" class="hidden space-y-5 py-2">
+      <button onclick="backToMainMenu()" class="text-slate-500 hover:text-slate-800 flex items-center gap-1 text-sm font-semibold mb-2">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> ย้อนกลับ
+      </button>
+
+      <h3 class="text-center font-bold text-lg text-slate-700">ตั้งค่าการต่อสู้กับบอท</h3>
+      
+      <!-- เลือกระดับความยาก -->
+      <div class="space-y-2">
+        <label class="text-sm font-bold text-slate-500 block">เลือกระดับความยากของ AI:</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btn-diff-easy" onclick="setDifficulty('easy')" class="py-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-50 text-emerald-700 font-bold text-sm hover:bg-emerald-100 transition-all">
+            ง่าย 😊
+          </button>
+          <button id="btn-diff-medium" onclick="setDifficulty('medium')" class="py-2.5 rounded-xl border-2 border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-all">
+            ปานกลาง 🤔
+          </button>
+          <button id="btn-diff-hard" onclick="setDifficulty('hard')" class="py-2.5 rounded-xl border-2 border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-all">
+            เก่ง 🔥
+          </button>
+        </div>
+      </div>
+
+      <!-- เลือกตัวละคร -->
+      <div class="space-y-3">
+        <label class="text-sm font-bold text-slate-500 block text-center">เลือกตัวละครของคุณ และ AI:</label>
+        
+        <div class="grid grid-cols-2 gap-4">
+          <!-- ฝั่งผู้เล่น -->
+          <div class="bg-amber-50/50 p-3 rounded-2xl border border-amber-100">
+            <p class="text-xs font-bold text-amber-700 text-center mb-2">คุณ (ผู้เริ่มก่อน)</p>
+            <div class="grid grid-cols-2 gap-2" id="player-char-selector">
+              <!-- ตัวละครจะถูกใส่ผ่าน JS -->
+            </div>
+          </div>
+
+          <!-- ฝั่ง AI -->
+          <div class="bg-purple-50/50 p-3 rounded-2xl border border-purple-100">
+            <p class="text-xs font-bold text-purple-700 text-center mb-2">AI (คู่ต่อสู้)</p>
+            <div class="grid grid-cols-2 gap-2" id="ai-char-selector">
+              <!-- ตัวละครจะถูกใส่ผ่าน JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="startAIGame()" class="w-full py-4 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-extrabold rounded-2xl shadow-lg hover:shadow-xl transform active:scale-95 transition-all text-center">
+        เริ่มลุยเลย! 🚀
+      </button>
+    </div>
+
+    <!-- หน้าจอตั้งค่าเล่นออนไลน์ (Firebase Real-time) -->
+    <div id="online-setup" class="hidden space-y-5 py-2">
+      <button onclick="backToMainMenu()" class="text-slate-500 hover:text-slate-800 flex items-center gap-1 text-sm font-semibold mb-2">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> ย้อนกลับ
+      </button>
+
+      <h3 class="text-center font-bold text-lg text-slate-700">ระบบเล่นออนไลน์ 🌐</h3>
+
+      <div class="space-y-4">
+        <!-- สร้างห้องใหม่ -->
+        <div class="bg-gradient-to-br from-indigo-50 to-purple-50 p-4 rounded-2xl border border-indigo-100 space-y-3">
+          <p class="font-bold text-indigo-800 text-sm">สร้างห้องใหม่เพื่อชวนเพื่อน</p>
+          <button onclick="createOnlineRoom()" id="btn-create-room" class="w-full py-2.5 bg-indigo-600 text-white font-bold rounded-xl text-sm hover:bg-indigo-700 transition-all shadow-sm">
+            สร้างห้องใหม่ ➕
+          </button>
+        </div>
+
+        <div class="text-center text-slate-400 text-xs font-bold">หรือ</div>
+
+        <!-- เข้าร่วมห้อง -->
+        <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-4 rounded-2xl border border-amber-100 space-y-3">
+          <p class="font-bold text-amber-800 text-sm">ระบุรหัสห้องเพื่อเข้าร่วมเล่น</p>
+          <div class="flex gap-2">
+            <input type="text" id="join-room-id" placeholder="กรอกรหัสห้อง 6 หลัก" class="flex-1 px-3 py-2 border-2 border-amber-200 rounded-xl text-center font-bold tracking-widest focus:outline-none focus:border-amber-400 text-sm">
+            <button onclick="joinOnlineRoom()" class="px-4 py-2 bg-amber-500 text-white font-bold rounded-xl text-sm hover:bg-amber-600 transition-all shadow-sm">
+              เข้าร่วม ➡️
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- หน้าจอรอผู้เล่นในโหมดออนไลน์ -->
+    <div id="waiting-lobby" class="hidden space-y-6 py-6 text-center">
+      <div class="animate-spin inline-block w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full mb-2"></div>
+      <h3 class="font-bold text-lg text-slate-700">กำลังรอเพื่อนเข้าร่วมห้อง...</h3>
+      
+      <div class="bg-slate-100 p-4 rounded-2xl inline-block border-2 border-dashed border-slate-300">
+        <p class="text-xs text-slate-500 font-bold mb-1">แชร์รหัสห้องนี้ให้เพื่อนของคุณ:</p>
+        <p id="lobby-room-code" class="text-3xl font-extrabold text-indigo-600 tracking-wider">------</p>
+      </div>
+
+      <div class="space-y-3 max-w-xs mx-auto">
+        <label class="text-xs font-bold text-slate-500 block">เลือกตัวละครของคุณระหว่างรอ:</label>
+        <div class="grid grid-cols-4 gap-2" id="lobby-char-selector">
+          <!-- ตัวเลือกสำหรับเปลี่ยนตัวละครแบบ Real-time -->
+        </div>
+      </div>
+
+      <button onclick="cancelLobby()" class="px-6 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-sm transition-all">
+        ยกเลิก
+      </button>
+    </div>
+
+    <!-- กระดานเล่นเกม (Game Board Area) -->
+    <div id="game-area" class="hidden flex-grow flex flex-col justify-between">
+      <!-- ข้อมูลสถานะเกมด้านบน -->
+      <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-2xl mb-4 border border-slate-100">
+        <!-- ฝั่งซ้าย: ผู้เล่น 1 -->
+        <div id="p1-display" class="flex items-center gap-2 p-1.5 rounded-xl transition-all">
+          <span id="p1-avatar" class="text-3xl">🐱</span>
+          <div class="text-left">
+            <p class="text-xs font-bold text-slate-500">ผู้เล่น 1</p>
+            <p id="p1-name" class="text-sm font-black text-slate-700">คุณ</p>
+          </div>
+        </div>
+
+        <div class="text-center bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm text-xs font-bold text-slate-500">
+          VS
+        </div>
+
+        <!-- ฝั่งขวา: ผู้เล่น 2 -->
+        <div id="p2-display" class="flex items-center gap-2 p-1.5 rounded-xl transition-all">
+          <div class="text-right">
+            <p class="text-xs font-bold text-slate-500">ผู้เล่น 2</p>
+            <p id="p2-name" class="text-sm font-black text-slate-700">บอท (ง่าย)</p>
+          </div>
+          <span id="p2-avatar" class="text-3xl">🐶</span>
+        </div>
+      </div>
+
+      <!-- สัญลักษณ์บอกเทิร์นปัจจุบัน -->
+      <div class="text-center mb-4">
+        <div id="turn-indicator" class="inline-flex items-center gap-2 bg-gradient-to-r from-amber-400 to-orange-400 text-white font-extrabold px-5 py-2 rounded-full text-sm shadow-md bounce-active">
+          <span id="turn-avatar">🐱</span> ตาของคุณแล้ว!
+        </div>
+      </div>
+
+      <!-- ตารางเกม OX ขนาด 3x3 -->
+      <div class="grid grid-cols-3 gap-3 bg-slate-100 p-3 rounded-3xl border-4 border-slate-200 max-w-sm mx-auto w-full">
+        <button id="cell-0" onclick="makeMove(0)" class="game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none"></button>
+        <button id="cell-1" onclick="makeMove(1)" class="game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none"></button>
+        <button id="cell-2" onclick="makeMove(2)" class="game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none"></button>
+        <button id="cell-3" onclick="makeMove(3)" class="game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none"></button>
+        <button id="cell-4" onclick="makeMove(4)" class="game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none"></button>
+        <button id="cell-5" onclick="makeMove(5)" class="game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none"></button>
+        <button id="cell-6" onclick="makeMove(6)" class="game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none"></button>
+        <button id="cell-7" onclick="makeMove(7)" class="game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none"></button>
+        <button id="cell-8" onclick="makeMove(8)" class="game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none"></button>
+      </div>
+
+      <!-- ปุ่มและส่วนเสริมด้านล่าง -->
+      <div class="flex items-center justify-between gap-3 mt-6">
+        <button onclick="quitGame()" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-2xl text-sm transition-all text-center border border-slate-200">
+          🚪 ออกจากเกม
+        </button>
+        <button id="btn-restart" onclick="restartGame()" class="flex-1 py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-white font-black rounded-2xl text-sm shadow-md transition-all text-center">
+          🔄 เริ่มเล่นใหม่
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ป๊อปอัพแจ้งเตือน/ผลลัพธ์คัสตอม (หลีกเลี่ยง Alert) -->
+  <div id="custom-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-4 border-white animate-bounce-short">
+      <div id="modal-emoji" class="text-6xl mb-3">🎉</div>
+      <h3 id="modal-title" class="text-2xl font-black text-slate-800 mb-2">ยินดีด้วย!</h3>
+      <p id="modal-message" class="text-slate-600 text-sm font-medium mb-6">คุณคือผู้ชนะในเกมนี้</p>
+      <button onclick="closeModal()" id="modal-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-md transition-all">
+        ตกลง
+      </button>
+    </div>
+  </div>
+
+  <!-- โหลดสคริปต์ Firebase อย่างปลอดภัย -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, query, onSnapshot, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // รายการตัวละครน่ารักที่มีสัญลักษณ์และเสียงเฉพาะตัว
+    const CHARACTERS = {
+      dog: { emoji: '🐶', label: 'หมา', soundType: 'bark', name: 'น้องหมา' },
+      cat: { emoji: '🐱', label: 'แมว', soundType: 'meow', name: 'น้องแมว' },
+      star: { emoji: '⭐', label: 'ดาว', soundType: 'twinkle', name: 'ดาวดาว' },
+      moon: { emoji: '🌙', label: 'จันทร์', soundType: 'space', name: 'พระจันทร์' }
+    };
+
+    // การกำหนดค่าและสถานะเกมปัจจุบัน
+    let state = {
+      mode: null, // 'ai' หรือ 'online'
+      difficulty: 'easy', // 'easy', 'medium', 'hard'
+      playerChar: 'cat', // ตัวละครผู้เล่น 1
+      opponentChar: 'dog', // ตัวละครผู้เล่น 2 (AI หรือผู้เล่นอื่น)
+      
+      board: Array(9).fill(null), // กระดานหลัก [null, null...]
+      turn: 'p1', // 'p1' หรือ 'p2'
+      gameActive: false,
+      winner: null, // 'p1', 'p2', 'draw' หรือ null
+      
+      // ตัวแปรออนไลน์
+      roomId: null,
+      myRole: null, // 'p1' หรือ 'p2' (ในโหมดออนไลน์)
+      isHost: false,
+      user: null
+    };
+
+    // เชื่อมต่อระบบเสียง (Web Audio API) สำหรับสร้างเสียงโดยตรง
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'meow') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(750, now + 0.15);
+        osc.frequency.exponentialRampToValueAtTime(500, now + 0.35);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } else if (type === 'bark') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.15);
+        gain.gain.setValueAtTime(0.4, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (type === 'twinkle') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(1320, now + 0.08);
+        osc.frequency.setValueAtTime(1760, now + 0.16);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'space') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(330, now);
+        osc.frequency.linearRampToValueAtTime(180, now + 0.4);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      } else if (type === 'win') {
+        osc.type = 'triangle';
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const oscNote = audioCtx.createOscillator();
+          const gainNote = audioCtx.createGain();
+          oscNote.type = 'triangle';
+          oscNote.frequency.setValueAtTime(freq, now + idx * 0.1);
+          oscNote.connect(gainNote);
+          gainNote.connect(audioCtx.destination);
+          gainNote.gain.setValueAtTime(0.25, now + idx * 0.1);
+          gainNote.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.2);
+          oscNote.start(now + idx * 0.1);
+          oscNote.stop(now + idx * 0.1 + 0.2);
+        });
+      } else if (type === 'draw') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.linearRampToValueAtTime(120, now + 0.3);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+    }
+
+    // --- ส่วนตั้งค่าและเริ่มทำงาน Firebase ---
+    let db = null, auth = null, appId = null;
+    let isFirebaseEnabled = false;
+
+    // คัดลอกค่า Config ของคุณจาก Firebase Console มาวางแทนตรงนี้ เพื่อให้ใช้งานบน GitHub ได้สมบูรณ์:
+    const myCustomFirebaseConfig = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    // เลือกใช้คีย์จากแอปพลิเคชันระบบ หรือรหัสส่วนตัว
+    let firebaseConfig = null;
+    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      try {
+        firebaseConfig = JSON.parse(__firebase_config);
+      } catch(e) {
+        console.error("Error parsing system config", e);
+      }
+    } else if (myCustomFirebaseConfig.apiKey) {
+      firebaseConfig = myCustomFirebaseConfig;
+    }
+
+    if (firebaseConfig && firebaseConfig.apiKey) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        appId = typeof __app_id !== 'undefined' ? __app_id : 'default-ox-game';
+        isFirebaseEnabled = true;
+
+        const initAuth = async () => {
+          try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              await signInAnonymously(auth);
+            }
+          } catch (err) {
+            console.error("Firebase auth error:", err);
+          }
+        };
+        initAuth();
+        onAuthStateChanged(auth, (user) => {
+          state.user = user;
+        });
+      } catch (err) {
+        console.error("Firebase initialization failed:", err);
+        isFirebaseEnabled = false;
+      }
+    }
+
+    // --- ส่วนแสดงผลสลับหน้าจอ (UI Controls) ---
+    window.selectGameMode = function(mode) {
+      state.mode = mode;
+      document.getElementById('mode-selection').classList.add('hidden');
+      
+      if (mode === 'ai') {
+        renderCharSelectors();
+        document.getElementById('ai-setup').classList.remove('hidden');
+      } else {
+        // ตรวจสอบก่อนว่าเชื่อมฐานข้อมูลได้หรือไม่ เพื่อไม่ให้แอปพลิเคชันค้าง
+        if (!isFirebaseEnabled) {
+          document.getElementById('firebase-guide').classList.remove('hidden');
+        } else {
+          document.getElementById('online-setup').classList.remove('hidden');
+        }
+      }
+    };
+
+    window.backToMainMenu = function() {
+      state.mode = null;
+      document.getElementById('ai-setup').classList.add('hidden');
+      document.getElementById('online-setup').classList.add('hidden');
+      document.getElementById('firebase-guide').classList.add('hidden');
+      document.getElementById('mode-selection').classList.remove('hidden');
+    };
+
+    window.setDifficulty = function(level) {
+      state.difficulty = level;
+      ['easy', 'medium', 'hard'].forEach(d => {
+        const btn = document.getElementById(`btn-diff-${d}`);
+        if (d === level) {
+          btn.className = `py-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-50 text-emerald-700 font-bold text-sm hover:bg-emerald-100 transition-all`;
+        } else {
+          btn.className = `py-2.5 rounded-xl border-2 border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-all`;
+        }
+      });
+    };
+
+    function renderCharSelectors() {
+      const playerContainer = document.getElementById('player-char-selector');
+      const aiContainer = document.getElementById('ai-char-selector');
+      
+      playerContainer.innerHTML = '';
+      aiContainer.innerHTML = '';
+
+      Object.entries(CHARACTERS).forEach(([key, value]) => {
+        const playerBtn = document.createElement('button');
+        playerBtn.className = `p-2 rounded-xl text-center border-2 transition-all ${state.playerChar === key ? 'border-amber-400 bg-amber-50' : 'border-slate-100 hover:bg-slate-50'}`;
+        playerBtn.innerHTML = `<span class="text-2xl block">${value.emoji}</span><span class="text-xs font-bold text-slate-500">${value.label}</span>`;
+        playerBtn.onclick = () => {
+          if (state.opponentChar === key) {
+            state.opponentChar = state.playerChar;
+          }
+          state.playerChar = key;
+          playSound(value.soundType);
+          renderCharSelectors();
+        };
+        playerContainer.appendChild(playerBtn);
+
+        const aiBtn = document.createElement('button');
+        aiBtn.className = `p-2 rounded-xl text-center border-2 transition-all ${state.opponentChar === key ? 'border-purple-400 bg-purple-50' : 'border-slate-100 hover:bg-slate-50'}`;
+        aiBtn.innerHTML = `<span class="text-2xl block">${value.emoji}</span><span class="text-xs font-bold text-slate-500">${value.label}</span>`;
+        aiBtn.onclick = () => {
+          if (state.playerChar === key) {
+            state.playerChar = state.opponentChar;
+          }
+          state.opponentChar = key;
+          playSound(value.soundType);
+          renderCharSelectors();
+        };
+        aiContainer.appendChild(aiBtn);
+      });
+    }
+
+    function setupGameAreaUI() {
+      const p1Emoji = CHARACTERS[state.playerChar].emoji;
+      const p2Emoji = CHARACTERS[state.opponentChar].emoji;
+
+      document.getElementById('p1-avatar').innerText = p1Emoji;
+      document.getElementById('p2-avatar').innerText = p2Emoji;
+
+      if (state.mode === 'ai') {
+        document.getElementById('p1-name').innerText = "คุณ";
+        const diffText = state.difficulty === 'easy' ? 'ง่าย' : state.difficulty === 'medium' ? 'ปานกลาง' : 'เก่งมาก';
+        document.getElementById('p2-name').innerText = `บอท (${diffText})`;
+      } else {
+        document.getElementById('p1-name').innerText = state.myRole === 'p1' ? "คุณ (ผู้สร้าง)" : "ผู้เล่นคนอื่น";
+        document.getElementById('p2-name').innerText = state.myRole === 'p2' ? "คุณ (ผู้ร่วม)" : "ผู้เล่นคนอื่น";
+      }
+
+      document.getElementById('ai-setup').classList.add('hidden');
+      document.getElementById('online-setup').classList.add('hidden');
+      document.getElementById('waiting-lobby').classList.add('hidden');
+      document.getElementById('firebase-guide').classList.add('hidden');
+      document.getElementById('game-area').classList.remove('hidden');
+
+      lucide.createIcons();
+    }
+
+    function resetBoardUI() {
+      state.board.forEach((val, idx) => {
+        const cell = document.getElementById(`cell-${idx}`);
+        cell.innerText = '';
+        cell.disabled = false;
+        cell.className = "game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none";
+      });
+    }
+
+    window.startAIGame = function() {
+      state.board = Array(9).fill(null);
+      state.turn = 'p1';
+      state.gameActive = true;
+      state.winner = null;
+
+      setupGameAreaUI();
+      resetBoardUI();
+      updateTurnIndicator();
+    };
+
+    // เปิดหน้าจอล็อบบี้เล่นออนไลน์โหมดเดโม เพื่อใช้ทดสอบสัญลักษณ์ได้ทันที
+    window.startDemoMode = function() {
+      state.roomId = "999999";
+      state.myRole = "p1";
+      document.getElementById('firebase-guide').classList.add('hidden');
+      document.getElementById('waiting-lobby').classList.remove('hidden');
+      document.getElementById('lobby-room-code').innerText = state.roomId;
+      renderLobbyCharSelector();
+    };
+
+    function updateTurnIndicator() {
+      const turnIndicator = document.getElementById('turn-indicator');
+      const turnAvatar = document.getElementById('turn-avatar');
+      
+      const isMyTurn = (state.mode === 'ai' && state.turn === 'p1') || (state.mode === 'online' && state.turn === state.myRole);
+
+      if (state.turn === 'p1') {
+        const p1Char = CHARACTERS[state.playerChar];
+        turnAvatar.innerText = p1Char.emoji;
+        turnIndicator.innerHTML = `<span id="turn-avatar">${p1Char.emoji}</span> ตาของ ${p1Char.name} ${isMyTurn ? '(คุณ)' : ''}`;
+        turnIndicator.className = "inline-flex items-center gap-2 bg-gradient-to-r from-amber-400 to-orange-400 text-white font-extrabold px-5 py-2 rounded-full text-sm shadow-md bounce-active";
+        
+        document.getElementById('p1-display').className = "flex items-center gap-2 p-1.5 rounded-xl bg-amber-100/80 border border-amber-300 font-bold scale-105 transition-all";
+        document.getElementById('p2-display').className = "flex items-center gap-2 p-1.5 rounded-xl transition-all opacity-60";
+      } else {
+        const p2Char = CHARACTERS[state.opponentChar];
+        turnAvatar.innerText = p2Char.emoji;
+        turnIndicator.innerHTML = `<span id="turn-avatar">${p2Char.emoji}</span> ตาของ ${p2Char.name} ${isMyTurn ? '(คุณ)' : ''}`;
+        turnIndicator.className = "inline-flex items-center gap-2 bg-gradient-to-r from-purple-400 to-indigo-400 text-white font-extrabold px-5 py-2 rounded-full text-sm shadow-md bounce-active";
+        
+        document.getElementById('p2-display').className = "flex items-center gap-2 p-1.5 rounded-xl bg-purple-100/80 border border-purple-300 font-bold scale-105 transition-all";
+        document.getElementById('p1-display').className = "flex items-center gap-2 p-1.5 rounded-xl transition-all opacity-60";
+      }
+    }
+
+    window.makeMove = function(index) {
+      if (!state.gameActive || state.board[index] !== null) return;
+
+      if (state.mode === 'online' && state.turn !== state.myRole) {
+        return; 
+      }
+
+      executeMove(index, state.turn);
+
+      if (state.mode === 'online' && isFirebaseEnabled) {
+        syncBoardToFirebase();
+      } else if (state.mode === 'ai' && state.gameActive && state.turn === 'p2') {
+        setTimeout(makeAIMove, 500);
+      }
+    };
+
+    function executeMove(index, player) {
+      state.board[index] = player;
+      
+      const charKey = player === 'p1' ? state.playerChar : state.opponentChar;
+      const charData = CHARACTERS[charKey];
+      
+      playSound(charData.soundType);
+
+      const cell = document.getElementById(`cell-${index}`);
+      cell.innerText = charData.emoji;
+      cell.disabled = true;
+      cell.className = `game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 cursor-not-allowed transform scale-95 transition-all`;
+
+      checkGameStatus();
+
+      if (state.gameActive) {
+        state.turn = state.turn === 'p1' ? 'p2' : 'p1';
+        updateTurnIndicator();
+      }
+    }
+
+    const WINNING_COMBOS = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    function checkGameStatus() {
+      let roundWon = false;
+      let winningCombo = null;
+
+      for (let i = 0; i < WINNING_COMBOS.length; i++) {
+        const [a, b, c] = WINNING_COMBOS[i];
+        if (state.board[a] && state.board[a] === state.board[b] && state.board[a] === state.board[c]) {
+          roundWon = true;
+          winningCombo = WINNING_COMBOS[i];
+          break;
+        }
+      }
+
+      if (roundWon) {
+        state.gameActive = false;
+        state.winner = state.board[winningCombo[0]];
+        highlightWinningCells(winningCombo);
+        showGameResult(state.winner);
+        return;
+      }
+
+      if (!state.board.includes(null)) {
+        state.gameActive = false;
+        state.winner = 'draw';
+        showGameResult('draw');
+      }
+    }
+
+    function highlightWinningCells(combo) {
+      combo.forEach(idx => {
+        const cell = document.getElementById(`cell-${idx}`);
+        cell.className = "game-cell bg-emerald-100 rounded-2xl shadow-md text-4xl flex items-center justify-center border-b-4 border-emerald-400 animate-pulse cursor-not-allowed";
+      });
+    }
+
+    function showGameResult(result) {
+      const modal = document.getElementById('custom-modal');
+      const emojiEl = document.getElementById('modal-emoji');
+      const titleEl = document.getElementById('modal-title');
+      const msgEl = document.getElementById('modal-message');
+
+      if (result === 'draw') {
+        playSound('draw');
+        emojiEl.innerText = "🤝";
+        titleEl.innerText = "เสมอกัน!";
+        msgEl.innerText = "ฝีมือยอดเยี่ยมพอกันเลย ลองสู้กันใหม่อีกสักรอบซิ!";
+      } else {
+        playSound('win');
+        const winnerChar = result === 'p1' ? CHARACTERS[state.playerChar] : CHARACTERS[state.opponentChar];
+        
+        emojiEl.innerText = winnerChar.emoji;
+        
+        if (state.mode === 'ai') {
+          if (result === 'p1') {
+            titleEl.innerText = "คุณชนะแล้ว!";
+            msgEl.innerText = `เก่งมากๆ เอาชนะเจ้าบอทคอมพิวเตอร์ระดับ ${state.difficulty === 'easy' ? 'ง่าย' : state.difficulty === 'medium' ? 'ปานกลาง' : 'เก่งมาก'} ได้สำเร็จ!`;
+          } else {
+            titleEl.innerText = "บอทชนะ!";
+            msgEl.innerText = "ไม่เป็นไรนะ บอทอาจจะฉลาดนิดหน่อย ลองใหม่อีกครั้งเพื่อล้างตา!";
+          }
+        } else {
+          const isMeWinner = (state.myRole === result);
+          if (isMeWinner) {
+            titleEl.innerText = "คุณเป็นฝ่ายชนะ!";
+            msgEl.innerText = "ฝีมือร้ายกาจสุดๆ ไปชิงชัยในศึกระดับโลกกันต่อเถอะ!";
+          } else {
+            titleEl.innerText = "คู่แข่งของคุณชนะ!";
+            msgEl.innerText = "การดวลกันครั้งนี้สนุกมาก เตรียมตัวให้พร้อมสู้รอบถัดไป!";
+          }
+        }
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    window.closeModal = function() {
+      document.getElementById('custom-modal').classList.add('hidden');
+    };
+
+    window.quitGame = function() {
+      if (state.mode === 'online' && state.roomId && isFirebaseEnabled) {
+        if (state.isHost) {
+          deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId));
+        }
+      }
+      
+      state.mode = null;
+      state.roomId = null;
+      state.isHost = false;
+      state.myRole = null;
+      
+      document.getElementById('game-area').classList.add('hidden');
+      document.getElementById('mode-selection').classList.remove('hidden');
+    };
+
+    window.restartGame = function() {
+      if (state.mode === 'online') {
+        if (state.isHost && isFirebaseEnabled) {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+          updateDoc(roomRef, {
+            board: Array(9).fill(null),
+            turn: 'p1',
+            status: 'playing',
+            winner: null
+          });
+        } else {
+          showModalNotice("ขอล้างกระดาน", "เฉพาะโฮสต์สร้างห้องเท่านั้นที่เป็นผู้กดเริ่มใหม่ได้");
+        }
+      } else {
+        startAIGame();
+      }
+    };
+
+    function makeAIMove() {
+      if (!state.gameActive) return;
+
+      let chosenIndex;
+      
+      if (state.difficulty === 'easy') {
+        chosenIndex = getRandomAvailableCell();
+      } else if (state.difficulty === 'medium') {
+        if (Math.random() < 0.5) {
+          chosenIndex = getBestMove();
+        } else {
+          chosenIndex = getRandomAvailableCell();
+        }
+      } else {
+        chosenIndex = getBestMove();
+      }
+
+      if (chosenIndex !== undefined && chosenIndex !== null) {
+        executeMove(chosenIndex, 'p2');
+      }
+    }
+
+    function getRandomAvailableCell() {
+      const available = [];
+      state.board.forEach((val, idx) => {
+        if (val === null) available.push(idx);
+      });
+      if (available.length === 0) return null;
+      return available[Math.floor(Math.random() * available.length)];
+    }
+
+    function getBestMove() {
+      for (let i = 0; i < 9; i++) {
+        if (state.board[i] === null) {
+          state.board[i] = 'p2';
+          if (evaluateWinningState('p2')) {
+            state.board[i] = null;
+            return i;
+          }
+          state.board[i] = null;
+        }
+      }
+
+      for (let i = 0; i < 9; i++) {
+        if (state.board[i] === null) {
+          state.board[i] = 'p1';
+          if (evaluateWinningState('p1')) {
+            state.board[i] = null;
+            return i;
+          }
+          state.board[i] = null;
+        }
+      }
+
+      if (state.board[4] === null) return 4;
+
+      const corners = [0, 2, 6, 8];
+      const availableCorners = corners.filter(idx => state.board[idx] === null);
+      if (availableCorners.length > 0) {
+        return availableCorners[Math.floor(Math.random() * availableCorners.length)];
+      }
+
+      return getRandomAvailableCell();
+    }
+
+    function evaluateWinningState(player) {
+      return WINNING_COMBOS.some(combo => {
+        return combo.every(idx => state.board[idx] === player);
+      });
+    }
+
+    function generateRoomCode() {
+      return Math.floor(100000 + Math.random() * 900000).toString();
+    }
+
+    function showModalNotice(title, msg, emoji = "⚠️") {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-emoji').innerText = emoji;
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-message').innerText = msg;
+      modal.classList.remove('hidden');
+    }
+
+    window.createOnlineRoom = async function() {
+      if (!isFirebaseEnabled) {
+        showModalNotice("ล้มเหลว", "ระบบต้องการเชื่อมต่อฐานข้อมูล กรุณาตั้งค่า Firebase ก่อนเริ่มเล่น");
+        return;
+      }
+      if (!auth || !auth.currentUser) {
+        showModalNotice("กรุณารอ", "กำลังเชื่อมต่อคลาวด์เพื่อความปลอดภัย...");
+        return;
+      }
+
+      const randomCode = generateRoomCode();
+      state.roomId = randomCode;
+      state.isHost = true;
+      state.myRole = 'p1';
+
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', randomCode);
+      const initialRoomData = {
+        roomId: randomCode,
+        board: Array(9).fill(null),
+        turn: 'p1',
+        p1Char: state.playerChar,
+        p2Char: state.opponentChar,
+        p1Active: true,
+        p2Active: false,
+        status: 'waiting',
+        winner: null,
+        lastUpdated: Date.now()
+      };
+
+      try {
+        await setDoc(roomRef, initialRoomData);
+        
+        document.getElementById('online-setup').classList.add('hidden');
+        document.getElementById('waiting-lobby').classList.remove('hidden');
+        document.getElementById('lobby-room-code').innerText = randomCode;
+        
+        renderLobbyCharSelector();
+        listenToRoomChanges(randomCode);
+      } catch (err) {
+        console.error("ผิดพลาดขณะจองห้อง:", err);
+        showModalNotice("ผิดพลาด", "ไม่สามารถสร้างห้องได้ กรุณาลองใหม่อีกครั้ง");
+      }
+    };
+
+    window.joinOnlineRoom = async function() {
+      if (!isFirebaseEnabled) {
+        showModalNotice("ล้มเหลว", "ระบบออนไลน์ยังไม่ได้เชื่อมข้อมูล Firebase");
+        return;
+      }
+      const inputVal = document.getElementById('join-room-id').value.trim();
+      if (inputVal.length !== 6 || isNaN(inputVal)) {
+        showModalNotice("กรอกผิดฟอร์แมต", "กรุณาระบุรหัสเข้าห้องเป็นตัวเลข 6 หลักให้ถูกต้องครับ");
+        return;
+      }
+
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', inputVal);
+      try {
+        const docSnap = await getDoc(roomRef);
+        if (!docSnap.exists()) {
+          showModalNotice("ไม่พบห้องนี้", "กรุณาตรวจสอบเลขห้องว่าถูกต้องและยังเปิดใช้งานอยู่");
+          return;
+        }
+
+        const roomData = docSnap.data();
+        if (roomData.p2Active) {
+          showModalNotice("ห้องเต็มแล้ว", "ขออภัยครับ ห้องนี้มีคนเข้าไปร่วมเล่นครบแล้ว");
+          return;
+        }
+
+        state.roomId = inputVal;
+        state.isHost = false;
+        state.myRole = 'p2';
+        state.playerChar = roomData.p1Char;
+        let availableChars = Object.keys(CHARACTERS).filter(c => c !== roomData.p1Char);
+        state.opponentChar = availableChars[0];
+
+        await updateDoc(roomRef, {
+          p2Active: true,
+          p2Char: state.opponentChar,
+          status: 'playing'
+        });
+
+        listenToRoomChanges(inputVal);
+
+      } catch (err) {
+        console.error("เข้าร่วมห้องไม่สำเร็จ:", err);
+        showModalNotice("ระบบผิดพลาด", "ไม่สามารถเข้าร่วมห้องได้ในขณะนี้");
+      }
+    };
+
+    function renderLobbyCharSelector() {
+      const container = document.getElementById('lobby-char-selector');
+      container.innerHTML = '';
+
+      Object.entries(CHARACTERS).forEach(([key, value]) => {
+        const btn = document.createElement('button');
+        const isSelected = state.playerChar === key;
+        btn.className = `p-2 text-2xl rounded-xl border-2 transition-all ${isSelected ? 'border-orange-500 bg-orange-50' : 'border-slate-100 hover:bg-slate-50'}`;
+        btn.innerText = value.emoji;
+        btn.onclick = async () => {
+          state.playerChar = key;
+          playSound(value.soundType);
+          renderLobbyCharSelector();
+          
+          if (state.roomId && isFirebaseEnabled) {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+            await updateDoc(roomRef, {
+              p1Char: key
+            });
+          }
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    window.cancelLobby = async function() {
+      if (state.roomId && state.isHost && isFirebaseEnabled) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId));
+      }
+      state.roomId = null;
+      state.isHost = false;
+      state.myRole = null;
+      document.getElementById('waiting-lobby').classList.add('hidden');
+      document.getElementById('online-setup').classList.remove('hidden');
+    };
+
+    let roomUnsubscribe = null;
+
+    function listenToRoomChanges(roomCode) {
+      if (!isFirebaseEnabled) return;
+      if (roomUnsubscribe) roomUnsubscribe();
+
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+
+      roomUnsubscribe = onSnapshot(roomRef, (snapshot) => {
+        if (!snapshot.exists()) {
+          if (state.mode === 'online' && state.roomId) {
+            showModalNotice("เชื่อมต่อหลุด", "ห้องนี้ปิดบริการลงแล้วหรือถูกปิดโดยผู้สร้างห้อง", "📴");
+            quitGame();
+          }
+          return;
+        }
+
+        const roomData = snapshot.data();
+        
+        state.board = roomData.board;
+        state.turn = roomData.turn;
+
+        if (state.myRole === 'p1') {
+          state.playerChar = roomData.p1Char;
+          state.opponentChar = roomData.p2Char || 'dog';
+        } else {
+          state.playerChar = roomData.p2Char || 'dog';
+          state.opponentChar = roomData.p1Char;
+        }
+
+        if (roomData.status === 'playing') {
+          if (document.getElementById('game-area').classList.contains('hidden')) {
+            setupGameAreaUI();
+          }
+          
+          syncFirestoreBoardToUI();
+          updateTurnIndicator();
+          checkGameStatus();
+        }
+      }, (error) => {
+        console.error("Firestore Listener error:", error);
+      });
+    }
+
+    async function syncBoardToFirebase() {
+      if (!state.roomId || !isFirebaseEnabled) return;
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+      
+      try {
+        await updateDoc(roomRef, {
+          board: state.board,
+          turn: state.turn
+        });
+      } catch (err) {
+        console.error("ส่งข้อมูลไม่เสร็จ:", err);
+      }
+    }
+
+    function syncFirestoreBoardToUI() {
+      state.board.forEach((val, idx) => {
+        const cell = document.getElementById(`cell-${idx}`);
+        if (val) {
+          const charKey = val === 'p1' ? state.playerChar : state.opponentChar;
+          cell.innerText = CHARACTERS[charKey].emoji;
+          cell.disabled = true;
+          cell.className = "game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 cursor-not-allowed";
+        } else {
+          cell.innerText = '';
+          cell.disabled = !state.gameActive || (state.turn !== state.myRole);
+          cell.className = "game-cell bg-white rounded-2xl shadow-sm text-4xl flex items-center justify-center border-b-4 border-slate-300 hover:bg-slate-50 focus:outline-none";
+        }
+      });
+    }
+
+    window.addEventListener('beforeunload', () => {
+      if (roomUnsubscribe) roomUnsubscribe();
+      if (state.mode === 'online' && state.roomId && state.isHost && isFirebaseEnabled) {
+        deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId));
+      }
+    });
+
+  </script>
+</body>
+</html>
